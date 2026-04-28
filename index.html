@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Load Analysis Data</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 12px;
+            padding: 60px 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            font-size: 2em;
+            color: #1a1a1a;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 1em;
+            text-align: center;
+        }
+
+        .upload-section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 0.95em;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .upload-box {
+            border: 2px dashed #d4a574;
+            border-radius: 8px;
+            padding: 30px;
+            background: #fafaf8;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .upload-box:hover {
+            border-color: #a54444;
+            background: #fff5f5;
+        }
+
+        .upload-box.dragover {
+            border-color: #a54444;
+            background: #fff5f5;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 2.5em;
+            margin-bottom: 12px;
+        }
+
+        .upload-text {
+            color: #1a1a1a;
+            font-weight: 600;
+            margin-bottom: 4px;
+            font-size: 0.95em;
+        }
+
+        .upload-subtext {
+            color: #999;
+            font-size: 0.85em;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .file-name {
+            color: #2a7f5f;
+            margin-top: 8px;
+            font-size: 0.85em;
+            font-weight: 500;
+        }
+
+        .file-name.error {
+            color: #a54444;
+        }
+
+        .button-group {
+            display: grid;
+            gap: 12px;
+            margin-top: 40px;
+        }
+
+        button {
+            padding: 14px 28px;
+            font-size: 1em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #a54444;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #8a3535;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(165, 68, 68, 0.3);
+        }
+
+        .btn-primary:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #f5f5f0;
+            color: #1a1a1a;
+            border: 1px solid #e0e0db;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0db;
+        }
+
+        .status {
+            margin-top: 30px;
+            padding: 16px;
+            border-radius: 8px;
+            display: none;
+            font-size: 0.95em;
+        }
+
+        .status.success {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #c8e6c9;
+            display: block;
+        }
+
+        .status.error {
+            background: #ffebee;
+            color: #c62828;
+            border: 1px solid #ffcdd2;
+            display: block;
+        }
+
+        .status.loading {
+            background: #e3f2fd;
+            color: #1565c0;
+            border: 1px solid #bbdefb;
+            display: block;
+        }
+
+        .loader {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #1565c0;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .progress-info {
+            margin-top: 16px;
+            padding: 12px;
+            background: rgba(0,0,0,0.02);
+            border-radius: 6px;
+            font-size: 0.9em;
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .progress-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .progress-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .check {
+            color: #2a7f5f;
+            font-weight: 600;
+        }
+
+        .cross {
+            color: #a54444;
+            font-weight: 600;
+        }
+
+        .highlight {
+            color: #a54444;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Load Your Data</h1>
+        <p class="subtitle">Upload JSON files from your Colab analysis</p>
+
+        <!-- Analysis.json (Required) -->
+        <div class="upload-section">
+            <div class="section-title">✓ Required: Main Analysis</div>
+            <div class="upload-box" id="uploadBox1">
+                <div class="upload-icon">📊</div>
+                <div class="upload-text">analysis.json</div>
+                <div class="upload-subtext">Clustering and sensationalism results</div>
+                <input type="file" id="jsonFile1" accept=".json" />
+            </div>
+            <div class="file-name" id="fileName1"></div>
+        </div>
+
+        <!-- Articles.json (Optional) -->
+        <div class="upload-section">
+            <div class="section-title">• Optional: Article Details</div>
+            <div class="upload-box" id="uploadBox2">
+                <div class="upload-icon">📄</div>
+                <div class="upload-text">articles.json</div>
+                <div class="upload-subtext">Full article list with metadata</div>
+                <input type="file" id="jsonFile2" accept=".json" />
+            </div>
+            <div class="file-name" id="fileName2"></div>
+        </div>
+
+        <!-- Keywords.json (Optional) -->
+        <div class="upload-section">
+            <div class="section-title">• Optional: Keywords</div>
+            <div class="upload-box" id="uploadBox3">
+                <div class="upload-icon">🏷️</div>
+                <div class="upload-text">keywords.json</div>
+                <div class="upload-subtext">Topic keywords and frequencies</div>
+                <input type="file" id="jsonFile3" accept=".json" />
+            </div>
+            <div class="file-name" id="fileName3"></div>
+        </div>
+
+        <div class="button-group">
+            <button class="btn-primary" id="goBtn" onclick="loadDashboard()" disabled>
+                Load Dashboard
+            </button>
+            <button class="btn-secondary" onclick="useSampleData()">
+                Use Sample Data
+            </button>
+        </div>
+
+        <div class="status" id="status"></div>
+
+        <div class="progress-info" id="progressInfo" style="display: none;">
+            <div class="progress-item"><span class="cross">✗</span> analysis.json (required)</div>
+            <div class="progress-item"><span class="cross">✗</span> articles.json (optional)</div>
+            <div class="progress-item"><span class="cross">✗</span> keywords.json (optional)</div>
+        </div>
+    </div>
+
+    <script>
+        const files = {
+            1: null,
+            2: null,
+            3: null
+        };
+
+        const uploadBoxes = {
+            1: document.getElementById('uploadBox1'),
+            2: document.getElementById('uploadBox2'),
+            3: document.getElementById('uploadBox3')
+        };
+
+        const fileInputs = {
+            1: document.getElementById('jsonFile1'),
+            2: document.getElementById('jsonFile2'),
+            3: document.getElementById('jsonFile3')
+        };
+
+        const fileNames = {
+            1: document.getElementById('fileName1'),
+            2: document.getElementById('fileName2'),
+            3: document.getElementById('fileName3')
+        };
+
+        // Setup drag & drop + click for each file input
+        for (let i = 1; i <= 3; i++) {
+            const box = uploadBoxes[i];
+            const input = fileInputs[i];
+            const name = fileNames[i];
+
+            box.addEventListener('click', () => input.click());
+
+            box.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                box.classList.add('dragover');
+            });
+
+            box.addEventListener('dragleave', () => {
+                box.classList.remove('dragover');
+            });
+
+            box.addEventListener('drop', (e) => {
+                e.preventDefault();
+                box.classList.remove('dragover');
+                if (e.dataTransfer.files.length > 0) {
+                    processFile(i, e.dataTransfer.files[0]);
+                }
+            });
+
+            input.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    processFile(i, e.target.files[0]);
+                }
+            });
+        }
+
+        function processFile(index, file) {
+            // Validate file type
+            if (!file.name.endsWith('.json')) {
+                showFileError(index, 'Invalid file type (must be .json)');
+                return;
+            }
+
+            // Validate file size
+            if (file.size > 5 * 1024 * 1024) {
+                showFileError(index, 'File too large (max 5MB)');
+                return;
+            }
+
+            // Validate file name
+            const expectedNames = {
+                1: 'analysis.json',
+                2: 'articles.json',
+                3: 'keywords.json'
+            };
+
+            // Allow flexibility (just check ends with)
+            const reader = new FileReader();
+            
+            reader.onload = (event) => {
+                try {
+                    const json = JSON.parse(event.target.result);
+
+                    // Validate structure
+                    if (!validateJson(index, json)) {
+                        showFileError(index, 'Invalid JSON structure');
+                        return;
+                    }
+
+                    files[index] = json;
+                    fileNames[index].textContent = `✓ ${file.name}`;
+                    fileNames[index].className = 'file-name';
+                    updateProgress();
+                    checkCanLoad();
+
+                } catch (error) {
+                    showFileError(index, 'Invalid JSON: ' + error.message.substring(0, 30));
+                }
+            };
+
+            reader.onerror = () => {
+                showFileError(index, 'Error reading file');
+            };
+
+            reader.readAsText(file);
+        }
+
+        function showFileError(index, message) {
+            fileNames[index].textContent = '✗ ' + message;
+            fileNames[index].className = 'file-name error';
+            files[index] = null;
+            checkCanLoad();
+        }
+
+        function validateJson(index, obj) {
+            const validations = {
+                1: ['trending_cluster', 'trending_size', 'sensational_trending', 'sensational_non_trending'],
+                2: Array.isArray(obj) && obj.length > 0,
+                3: typeof obj === 'object' && Object.keys(obj).length > 0
+            };
+
+            if (index === 1) {
+                return validations[1].every(field => field in obj);
+            }
+            return validations[index];
+        }
+
+        function updateProgress() {
+            const progressInfo = document.getElementById('progressInfo');
+            progressInfo.style.display = 'block';
+            progressInfo.innerHTML = `
+                <div class="progress-item">
+                    ${files[1] ? '<span class="check">✓</span>' : '<span class="cross">✗</span>'} 
+                    analysis.json (required)
+                </div>
+                <div class="progress-item">
+                    ${files[2] ? '<span class="check">✓</span>' : '<span class="cross">✗</span>'} 
+                    articles.json (optional)
+                </div>
+                <div class="progress-item">
+                    ${files[3] ? '<span class="check">✓</span>' : '<span class="cross">✗</span>'} 
+                    keywords.json (optional)
+                </div>
+            `;
+        }
+
+        function checkCanLoad() {
+            document.getElementById('goBtn').disabled = !files[1];
+        }
+
+        function loadDashboard() {
+            if (!files[1]) {
+                showStatus('error', '❌ Please upload analysis.json');
+                return;
+            }
+
+            showStatus('loading', '<span class="loader"></span>Loading dashboard...');
+
+            localStorage.setItem('analysisData', JSON.stringify(files[1]));
+            if (files[2]) {
+                localStorage.setItem('articlesData', JSON.stringify(files[2]));
+            }
+            if (files[3]) {
+                localStorage.setItem('keywordsData', JSON.stringify(files[3]));
+            }
+
+            setTimeout(() => {
+                window.location.href = 'premium_dashboard_enhanced.html';
+            }, 1000);
+        }
+
+        function useSampleData() {
+            localStorage.setItem('analysisData', JSON.stringify(getSampleAnalysis()));
+            localStorage.setItem('articlesData', JSON.stringify(getSampleArticles()));
+            localStorage.setItem('keywordsData', JSON.stringify(getSampleKeywords()));
+            window.location.href = 'premium_dashboard_enhanced.html';
+        }
+
+        function getSampleAnalysis() {
+            return {
+                "trending_cluster": 2,
+                "trending_size": 52,
+                "sensational_trending": 72.0,
+                "sensational_non_trending": 55.0,
+                "difference": 17.0,
+                "total_headlines": 192,
+                "cluster_counts": { "0": 45, "1": 38, "2": 52, "3": 31, "4": 26 },
+                "clusters_with_words": {
+                    "0": ["government", "policy", "parliament", "minister", "amendment"],
+                    "1": ["market", "economy", "recession", "unemployment", "growth"],
+                    "2": ["climate", "scientists", "warning", "extreme", "environment"],
+                    "3": ["health", "emergency", "hospital", "treatment", "vaccine"],
+                    "4": ["crisis", "conflict", "violence", "tensions", "attack"]
+                },
+                "headlines_by_cluster": {
+                    "0": ["Government announces shocking new policy"],
+                    "1": ["Markets plummet on recession fears"],
+                    "2": ["Scientists warn of climate crisis"],
+                    "3": ["Public health emergency declared"],
+                    "4": ["Crisis deepens as violence spreads"]
+                }
+            };
+        }
+
+        function getSampleArticles() {
+            return [
+                {"headline": "Government announces shocking new policy", "date": "2024-04-27", "cluster": 0, "sensational_pred": 1, "sensational_prob": 0.85},
+                {"headline": "Parliament debates controversial legislation", "date": "2024-04-27", "cluster": 0, "sensational_pred": 0, "sensational_prob": 0.25},
+                {"headline": "Markets plummet on recession fears", "date": "2024-04-26", "cluster": 1, "sensational_pred": 1, "sensational_prob": 0.78},
+                {"headline": "Economy shows surprising resilience", "date": "2024-04-26", "cluster": 1, "sensational_pred": 0, "sensational_prob": 0.30},
+                {"headline": "Scientists warn of climate crisis", "date": "2024-04-27", "cluster": 2, "sensational_pred": 1, "sensational_prob": 0.82},
+                {"headline": "Extreme weather devastates region", "date": "2024-04-27", "cluster": 2, "sensational_pred": 1, "sensational_prob": 0.91},
+                {"headline": "Public health emergency declared", "date": "2024-04-26", "cluster": 3, "sensational_pred": 1, "sensational_prob": 0.88},
+                {"headline": "Hospital overwhelmed with cases", "date": "2024-04-26", "cluster": 3, "sensational_pred": 1, "sensational_prob": 0.79},
+                {"headline": "Crisis deepens as violence spreads", "date": "2024-04-27", "cluster": 4, "sensational_pred": 1, "sensational_prob": 0.93},
+                {"headline": "Deadly clashes reported", "date": "2024-04-27", "cluster": 4, "sensational_pred": 1, "sensational_prob": 0.87}
+            ];
+        }
+
+        function getSampleKeywords() {
+            return {
+                "0": {"words": ["government", "policy", "parliament", "minister", "amendment"]},
+                "1": {"words": ["market", "economy", "recession", "unemployment", "growth"]},
+                "2": {"words": ["climate", "scientists", "warning", "extreme", "environment"]},
+                "3": {"words": ["health", "emergency", "hospital", "treatment", "vaccine"]},
+                "4": {"words": ["crisis", "conflict", "violence", "tensions", "attack"]}
+            };
+        }
+
+        function showStatus(type, message) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.className = 'status ' + type;
+            statusDiv.innerHTML = message;
+        }
+    </script>
+</body>
+</html>

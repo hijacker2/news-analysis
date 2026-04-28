@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>News Framing Analysis - Enhanced</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sohne:wght@400;500;600;700&family=Crimson+Text:ital@0;1&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1a1a1a;
+            --secondary: #404040;
+            --accent: #d4a574;
+            --light: #f5f5f0;
+            --border: #e0e0db;
+            --success: #2a7f5f;
+            --danger: #a54444;
+            --info: #4a6fa5;
+        }
+
+        body {
+            font-family: 'Sohne', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, var(--light) 0%, #fafaf8 100%);
+            color: var(--primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0;
+        }
+
+        /* HEADER */
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, #2a2a2a 100%);
+            color: white;
+            padding: 80px 60px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -10%;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(212,165,116,0.1) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+
+        .header h1 {
+            font-size: 3.5em;
+            font-weight: 700;
+            margin-bottom: 16px;
+            position: relative;
+            z-index: 2;
+            letter-spacing: -1px;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            color: rgba(255, 255, 255, 0.8);
+            position: relative;
+            z-index: 2;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* CONTENT */
+        .content {
+            padding: 80px 60px;
+        }
+
+        /* SECTION */
+        .section {
+            margin-bottom: 100px;
+        }
+
+        .section-title {
+            font-family: 'Crimson Text', serif;
+            font-size: 2.2em;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 48px;
+            position: relative;
+            padding-bottom: 20px;
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 80px;
+            height: 3px;
+            background: var(--accent);
+        }
+
+        /* METRICS GRID */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 32px;
+            margin-bottom: 64px;
+        }
+
+        .metric-card {
+            background: white;
+            padding: 40px 32px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--accent);
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.5s ease;
+        }
+
+        .metric-card:hover {
+            border-color: var(--accent);
+            box-shadow: 0 12px 40px rgba(212, 165, 116, 0.12);
+            transform: translateY(-4px);
+        }
+
+        .metric-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .metric-label {
+            font-size: 0.95em;
+            color: var(--secondary);
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+        .metric-value {
+            font-size: 3em;
+            font-weight: 700;
+            color: var(--primary);
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+
+        .metric-subtext {
+            font-size: 0.9em;
+            color: var(--secondary);
+        }
+
+        /* CHARTS SECTION */
+        .charts-wrapper {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 48px;
+            margin-bottom: 80px;
+        }
+
+        .chart-container {
+            background: white;
+            padding: 48px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .chart-title {
+            font-size: 1.4em;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 32px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chart-title::before {
+            content: '';
+            display: block;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: var(--accent);
+        }
+
+        canvas {
+            max-width: 100%;
+            max-height: 350px;
+        }
+
+        /* KEY FINDING */
+        .finding-section {
+            background: linear-gradient(135deg, white 0%, #fafaf8 100%);
+            padding: 60px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin-bottom: 80px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .finding-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(212, 165, 116, 0.05) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+
+        .finding-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .finding-title {
+            font-family: 'Crimson Text', serif;
+            font-size: 2em;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .finding-icon {
+            font-size: 1.4em;
+        }
+
+        .finding-text {
+            font-size: 1.15em;
+            color: var(--secondary);
+            margin-bottom: 20px;
+            line-height: 1.8;
+        }
+
+        .finding-insight {
+            font-size: 1.05em;
+            color: var(--secondary);
+            font-style: italic;
+            border-left: 3px solid var(--accent);
+            padding-left: 24px;
+            margin-top: 24px;
+        }
+
+        /* COMPARISON BOXES */
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 32px;
+            margin: 48px 0;
+        }
+
+        .comparison-box {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            border: 2px solid;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .comparison-box.trending {
+            border-color: var(--danger);
+            background: linear-gradient(135deg, white 0%, rgba(165, 68, 68, 0.03) 100%);
+        }
+
+        .comparison-box.non-trending {
+            border-color: var(--info);
+            background: linear-gradient(135deg, white 0%, rgba(74, 111, 165, 0.03) 100%);
+        }
+
+        .comparison-box:hover {
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.08);
+            transform: translateY(-4px);
+        }
+
+        .comparison-label {
+            font-size: 0.95em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--secondary);
+            margin-bottom: 16px;
+            font-weight: 500;
+        }
+
+        .comparison-value {
+            font-size: 3.5em;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .comparison-box.trending .comparison-value {
+            color: var(--danger);
+        }
+
+        .comparison-box.non-trending .comparison-value {
+            color: var(--info);
+        }
+
+        /* ARTICLES SECTION */
+        .articles-section {
+            background: white;
+            padding: 48px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin-bottom: 80px;
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .filter-label {
+            font-weight: 600;
+            color: var(--secondary);
+            font-size: 0.95em;
+        }
+
+        select {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.95em;
+            background: white;
+            cursor: pointer;
+        }
+
+        select:hover {
+            border-color: var(--accent);
+        }
+
+        .articles-list {
+            display: grid;
+            gap: 16px;
+            max-height: 600px;
+            overflow-y: auto;
+            padding-right: 12px;
+        }
+
+        .article-item {
+            background: var(--light);
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid var(--accent);
+            transition: all 0.3s ease;
+        }
+
+        .article-item:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            transform: translateX(4px);
+        }
+
+        .article-headline {
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 8px;
+            font-size: 0.95em;
+        }
+
+        .article-meta {
+            display: flex;
+            gap: 16px;
+            font-size: 0.85em;
+            color: var(--secondary);
+            flex-wrap: wrap;
+        }
+
+        .article-tag {
+            background: white;
+            padding: 4px 10px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+            display: inline-block;
+        }
+
+        .article-sensational {
+            background: rgba(165, 68, 68, 0.1);
+            color: var(--danger);
+        }
+
+        .article-neutral {
+            background: rgba(74, 111, 165, 0.1);
+            color: var(--info);
+        }
+
+        .articles-count {
+            font-size: 0.9em;
+            color: var(--secondary);
+            margin-bottom: 16px;
+        }
+
+        /* KEYWORDS SECTION */
+        .keywords-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 32px;
+        }
+
+        .keyword-card {
+            background: white;
+            padding: 32px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+        }
+
+        .keyword-card:hover {
+            border-color: var(--accent);
+            box-shadow: 0 12px 40px rgba(212, 165, 116, 0.12);
+        }
+
+        .keyword-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .word-cloud {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .word {
+            background: var(--light);
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            font-size: 0.9em;
+            transition: all 0.3s ease;
+        }
+
+        .word:hover {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+            transform: scale(1.05);
+        }
+
+        /* FOOTER */
+        .footer {
+            background: var(--primary);
+            color: white;
+            padding: 60px;
+            text-align: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .footer p {
+            margin: 8px 0;
+            opacity: 0.8;
+            font-size: 0.95em;
+        }
+
+        /* ANIMATIONS */
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .metric-card,
+        .chart-container,
+        .articles-section,
+        .keyword-card,
+        .finding-section {
+            animation: slideUp 0.6s ease-out backwards;
+        }
+
+        .metric-card:nth-child(1) { animation-delay: 0.1s; }
+        .metric-card:nth-child(2) { animation-delay: 0.2s; }
+        .metric-card:nth-child(3) { animation-delay: 0.3s; }
+        .metric-card:nth-child(4) { animation-delay: 0.4s; }
+
+        /* RESPONSIVE */
+        @media (max-width: 1024px) {
+            .content {
+                padding: 60px 40px;
+            }
+
+            .charts-wrapper {
+                grid-template-columns: 1fr;
+            }
+
+            .comparison-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .keywords-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 60px 30px;
+            }
+
+            .header h1 {
+                font-size: 2.5em;
+            }
+
+            .content {
+                padding: 40px 20px;
+            }
+
+            .section-title {
+                font-size: 1.8em;
+                margin-bottom: 32px;
+            }
+
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .finding-section {
+                padding: 40px;
+            }
+
+            .filter-bar {
+                flex-direction: column;
+            }
+        }
+
+        .scroll-animate {
+            opacity: 0;
+        }
+
+        .scroll-animate.visible {
+            animation: slideUp 0.6s ease-out forwards;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- HEADER -->
+        <div class="header">
+            <h1>News Framing Analysis</h1>
+            <p>Understanding How Sensationalism Drives Topic Visibility</p>
+        </div>
+
+        <!-- CONTENT -->
+        <div class="content">
+            <!-- METRICS SECTION -->
+            <div class="section">
+                <div class="section-title">Key Metrics</div>
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-label">Total Headlines Analyzed</div>
+                        <div class="metric-value" id="metric-total">—</div>
+                        <div class="metric-subtext">From GDELT archive</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Topics Identified</div>
+                        <div class="metric-value">5</div>
+                        <div class="metric-subtext">Via K-means clustering</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Trending Cluster</div>
+                        <div class="metric-value" id="metric-trending">—</div>
+                        <div class="metric-subtext">Largest by frequency</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Headlines in Trending</div>
+                        <div class="metric-value" id="metric-size">—</div>
+                        <div class="metric-subtext" id="metric-size-pct"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VISUALIZATIONS SECTION -->
+            <div class="section scroll-animate">
+                <div class="section-title">Analysis Visualizations</div>
+                <div class="charts-wrapper">
+                    <div class="chart-container">
+                        <div class="chart-title">Topic Distribution</div>
+                        <div style="position: relative; height: 320px; width: 100%;">
+                            <canvas id="clusterChart" role="img" aria-label="Bar chart of topic sizes"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">Sensationalism Comparison</div>
+                        <div style="position: relative; height: 320px; width: 100%;">
+                            <canvas id="sensationalismChart" role="img" aria-label="Bar chart comparing sensationalism"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KEY FINDING SECTION -->
+            <div class="section">
+                <div class="finding-section scroll-animate">
+                    <div class="finding-content">
+                        <div class="finding-title">
+                            <span class="finding-icon" id="finding-icon">✓</span>
+                            <span id="finding-title">Loading Analysis...</span>
+                        </div>
+                        
+                        <div class="comparison-grid">
+                            <div class="comparison-box trending">
+                                <div class="comparison-label">Trending Cluster</div>
+                                <div class="comparison-value" id="pct-trending">—</div>
+                                <div class="comparison-subtext">Sensational Headlines</div>
+                            </div>
+                            <div class="comparison-box non-trending">
+                                <div class="comparison-label">Non-Trending Clusters</div>
+                                <div class="comparison-value" id="pct-non-trending">—</div>
+                                <div class="comparison-subtext">Sensational Headlines</div>
+                            </div>
+                        </div>
+
+                        <div class="finding-text" id="finding-text">Analyzing data...</div>
+                        <div class="finding-insight" id="finding-insight"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ARTICLES SECTION -->
+            <div class="section scroll-animate">
+                <div class="section-title">Scraped Articles</div>
+                <div class="articles-section">
+                    <div class="filter-bar">
+                        <div class="filter-group">
+                            <label class="filter-label">Filter by Cluster:</label>
+                            <select id="clusterFilter" onchange="filterArticles()">
+                                <option value="">All Clusters</option>
+                                <option value="0">Cluster 0</option>
+                                <option value="1">Cluster 1</option>
+                                <option value="2">Cluster 2</option>
+                                <option value="3">Cluster 3</option>
+                                <option value="4">Cluster 4</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label class="filter-label">Filter by Type:</label>
+                            <select id="typeFilter" onchange="filterArticles()">
+                                <option value="">All Types</option>
+                                <option value="sensational">Sensational</option>
+                                <option value="neutral">Neutral</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="articles-count" id="articlesCount"></div>
+                    <div class="articles-list" id="articlesList"></div>
+                </div>
+            </div>
+
+            <!-- KEYWORDS SECTION -->
+            <div class="section scroll-animate">
+                <div class="section-title">Topic Keywords</div>
+                <div class="keywords-grid" id="keywordsGrid"></div>
+            </div>
+
+            <!-- METHODOLOGY SECTION -->
+            <div class="section scroll-animate">
+                <div class="section-title">Methodology & Limitations</div>
+                <div class="chart-container">
+                    <p style="margin-bottom: 20px; color: var(--secondary); line-height: 1.8;">
+                        <strong style="color: var(--primary);">Data Pipeline:</strong> GDELT headlines → text cleaning (lowercase, symbol removal) → 
+                        TF-IDF vectorization (50 features) → K-means clustering (k=5) → manual labeling (sensational vs neutral) → 
+                        Naive Bayes classification
+                    </p>
+                    <div style="border-left: 3px solid var(--accent); padding-left: 20px; color: var(--secondary);">
+                        <p style="margin-bottom: 12px;"><strong>⚠ Key Limitations:</strong></p>
+                        <ul style="margin-left: 0; list-style: none; color: var(--secondary); font-size: 0.95em; line-height: 1.7;">
+                            <li>• Manual labeling introduces subjective bias in sensationalism classification</li>
+                            <li>• TF-IDF representation strips semantic context and word relationships</li>
+                            <li>• Sample size (~200 headlines) limits statistical generalization</li>
+                            <li>• Headlines reflect editorial choice, not ground-truth importance</li>
+                            <li>• Classifier trained on limited labeled data; accuracy ~80%</li>
+                            <li>• Temporal dynamics not captured (snapshots, not trends over time)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FOOTER -->
+        <div class="footer">
+            <p><strong>News Framing Analysis Dashboard</strong></p>
+            <p>Computational analysis of media sensationalism and topic visibility patterns</p>
+            <p style="margin-top: 20px; opacity: 0.6;">Generated from GDELT data | TF-IDF + K-Means + Naive Bayes pipeline</p>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script>
+        // Load data from localStorage
+        let analysisData, articlesData, keywordsData;
+        
+        if (localStorage.getItem('analysisData')) {
+            try {
+                analysisData = JSON.parse(localStorage.getItem('analysisData'));
+            } catch (e) {
+                analysisData = getDefaultAnalysis();
+            }
+        } else {
+            analysisData = getDefaultAnalysis();
+        }
+
+        if (localStorage.getItem('articlesData')) {
+            try {
+                articlesData = JSON.parse(localStorage.getItem('articlesData'));
+            } catch (e) {
+                articlesData = [];
+            }
+        } else {
+            articlesData = [];
+        }
+
+        if (localStorage.getItem('keywordsData')) {
+            try {
+                keywordsData = JSON.parse(localStorage.getItem('keywordsData'));
+            } catch (e) {
+                keywordsData = {};
+            }
+        } else {
+            keywordsData = {};
+        }
+
+        function getDefaultAnalysis() {
+            return {
+                "trending_cluster": 2,
+                "trending_size": 52,
+                "sensational_trending": 72.0,
+                "sensational_non_trending": 55.0,
+                "difference": 17.0,
+                "total_headlines": 192,
+                "cluster_counts": {
+                    "0": 45,
+                    "1": 38,
+                    "2": 52,
+                    "3": 31,
+                    "4": 26
+                },
+                "clusters_with_words": {
+                    "0": ["government", "policy", "parliament", "minister", "amendment"],
+                    "1": ["market", "economy", "recession", "unemployment", "growth"],
+                    "2": ["climate", "scientists", "warning", "extreme", "environment"],
+                    "3": ["health", "emergency", "hospital", "treatment", "vaccine"],
+                    "4": ["crisis", "conflict", "violence", "tensions", "attack"]
+                },
+                "headlines_by_cluster": {
+                    "0": ["Government announces shocking new policy", "Parliament debates controversial legislation"],
+                    "1": ["Markets plummet on recession fears", "Economy shows surprising resilience"],
+                    "2": ["Scientists warn of climate crisis", "Extreme weather devastates region"],
+                    "3": ["Public health emergency declared", "Hospital overwhelmed with cases"],
+                    "4": ["Crisis deepens as violence spreads", "Deadly clashes reported"]
+                }
+            };
+        }
+
+        const data = analysisData;
+        const fmt = (n) => Math.round(n * 10) / 10;
+
+        // Populate metrics
+        document.getElementById('metric-total').textContent = data.total_headlines;
+        document.getElementById('metric-trending').textContent = data.trending_cluster;
+        document.getElementById('metric-size').textContent = data.trending_size;
+        document.getElementById('metric-size-pct').textContent = 
+            `${((data.trending_size / data.total_headlines) * 100).toFixed(1)}% of total`;
+
+        document.getElementById('pct-trending').textContent = fmt(data.sensational_trending) + '%';
+        document.getElementById('pct-non-trending').textContent = fmt(data.sensational_non_trending) + '%';
+
+        // Finding
+        if (data.sensational_trending > data.sensational_non_trending) {
+            document.getElementById('finding-title').textContent = 
+                '✓ Trending Topics Show Higher Sensationalism';
+            document.getElementById('finding-text').textContent = 
+                `Cluster ${data.trending_cluster} (trending, ${data.trending_size} headlines) demonstrates ${fmt(data.difference)} percentage points more sensational language than non-trending clusters.`;
+            document.getElementById('finding-insight').textContent = 
+                'Insight: High-frequency visibility correlates with emotional framing. This suggests media gatekeepers may amplify sensational narratives, or audiences gravitate toward dramatic language.';
+        }
+
+        // Chart 1: Cluster Distribution
+        const ctx1 = document.getElementById('clusterChart').getContext('2d');
+        const isTrending = (i) => i === data.trending_cluster ? '#a54444' : '#4a6fa5';
+        const colors = Array.from({length: 5}, (_, i) => isTrending(i));
+        const borderColors = colors.map(c => c === '#a54444' ? '#8a3535' : '#35517d');
+
+        new Chart(ctx1, {
+            type: 'bar',
+            data: {
+                labels: ['Cluster 0', 'Cluster 1', 'Cluster 2', 'Cluster 3', 'Cluster 4'],
+                datasets: [{
+                    label: 'Headlines',
+                    data: [
+                        data.cluster_counts['0'],
+                        data.cluster_counts['1'],
+                        data.cluster_counts['2'],
+                        data.cluster_counts['3'],
+                        data.cluster_counts['4']
+                    ],
+                    backgroundColor: colors,
+                    borderColor: borderColors,
+                    borderWidth: 1,
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(0,0,0,0.05)' },
+                        ticks: { color: '#666' }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#666' }
+                    }
+                }
+            }
+        });
+
+        // Chart 2: Sensationalism Comparison
+        const ctx2 = document.getElementById('sensationalismChart').getContext('2d');
+        new Chart(ctx2, {
+            type: 'bar',
+            data: {
+                labels: ['Trending', 'Non-Trending'],
+                datasets: [{
+                    label: 'Sensational %',
+                    data: [data.sensational_trending, data.sensational_non_trending],
+                    backgroundColor: ['#a54444', '#4a6fa5'],
+                    borderColor: ['#8a3535', '#35517d'],
+                    borderWidth: 1,
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        grid: { color: 'rgba(0,0,0,0.05)' },
+                        ticks: { callback: v => v + '%', color: '#666' }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#666' }
+                    }
+                }
+            }
+        });
+
+        // Render articles
+        function renderArticles(articles) {
+            const articlesList = document.getElementById('articlesList');
+            articlesList.innerHTML = '';
+
+            if (articles.length === 0) {
+                articlesList.innerHTML = '<p style="color: var(--secondary); text-align: center; padding: 40px;">No articles match the selected filters.</p>';
+                return;
+            }
+
+            articles.forEach(article => {
+                const item = document.createElement('div');
+                item.className = 'article-item';
+                
+                const sensationalClass = article.sensational_pred === 1 ? 'article-sensational' : 'article-neutral';
+                const sensationalText = article.sensational_pred === 1 ? 'Sensational' : 'Neutral';
+                const confidence = (article.sensational_prob * 100).toFixed(0);
+
+                item.innerHTML = `
+                    <div class="article-headline">${article.headline}</div>
+                    <div class="article-meta">
+                        <span class="article-tag">Cluster ${article.cluster}</span>
+                        <span class="article-tag ${sensationalClass}">${sensationalText} (${confidence}%)</span>
+                        <span class="article-tag">${article.date}</span>
+                    </div>
+                `;
+
+                articlesList.appendChild(item);
+            });
+        }
+
+        // Filter articles
+        function filterArticles() {
+            const clusterFilter = document.getElementById('clusterFilter').value;
+            const typeFilter = document.getElementById('typeFilter').value;
+
+            let filtered = articlesData;
+
+            if (clusterFilter !== '') {
+                filtered = filtered.filter(a => a.cluster == parseInt(clusterFilter));
+            }
+
+            if (typeFilter !== '') {
+                const isSensational = typeFilter === 'sensational' ? 1 : 0;
+                filtered = filtered.filter(a => a.sensational_pred === isSensational);
+            }
+
+            document.getElementById('articlesCount').textContent = `Showing ${filtered.length} article(s)`;
+            renderArticles(filtered);
+        }
+
+        // Render keywords
+        function renderKeywords() {
+            const keywordsGrid = document.getElementById('keywordsGrid');
+            keywordsGrid.innerHTML = '';
+
+            for (let i = 0; i < 5; i++) {
+                const card = document.createElement('div');
+                card.className = 'keyword-card';
+                
+                const words = keywordsData[i] ? keywordsData[i].words : data.clusters_with_words[i] || [];
+                
+                card.innerHTML = `
+                    <div class="keyword-title">Cluster ${i} Keywords</div>
+                    <div class="word-cloud">
+                        ${words.map(w => `<span class="word">${w}</span>`).join('')}
+                    </div>
+                `;
+
+                keywordsGrid.appendChild(card);
+            }
+        }
+
+        // Initial render
+        document.getElementById('articlesCount').textContent = `${articlesData.length} article(s) loaded`;
+        renderArticles(articlesData);
+        renderKeywords();
+
+        // Scroll animation
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -100px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.scroll-animate').forEach(el => {
+            observer.observe(el);
+        });
+    </script>
+</body>
+</html>
